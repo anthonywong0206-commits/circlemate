@@ -82,12 +82,20 @@ begin
   return jsonb_build_object('room_id',r,'code',c);
 end $$;
 -- An invitation can only join its matching room, never another room.
-create function private.join_room_link(r uuid,c text) returns uuid language plpgsql security definer set search_path='' as $$
+create function private.join_room_link(r uuid,c text)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare target_room uuid;
 begin
-  if auth.uid() is null then raise exception 'Authentication required';end if;
-  if not exists(select 1 from private.room_invites i where i.room_id=r and i.code=upper(btrim(c))) then raise exception 'Invalid room invitation';end if;
-  insert into public.room_members(room_id,user_id,role) values(r,auth.uid(),'member') on conflict do nothing;
-  return r;
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if c is null or char_length(btrim(c)) not between 1 and 128 then raise exception 'Invalid room invitation'; end if;
+  select i.room_id into target_room
+  from private.room_invites i
+  where i.code=upper(btrim(c)) and (r is null or i.room_id=r)
+  for share;
+  if target_room is null then raise exception 'Invalid room invitation'; end if;
+  insert into public.room_members(room_id,user_id,role)
+  values(target_room,auth.uid(),'member') on conflict do nothing;
+  return target_room;
 end $$;
 -- Only platform administrators list the rooms for which they hold the room-admin role.
 create function private.managed_rooms() returns table(id uuid,name text,description text,created_at timestamptz) language sql stable security definer set search_path='' as $$
