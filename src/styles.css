@@ -114,3 +114,13 @@
 /* Keep browsing controls above the fixed mobile navigation. */
 @media(min-width:1001px){.discover-v4{max-width:838px}.photo-aside .snapshot-avatars{gap:6px;flex-wrap:nowrap}.photo-aside .snapshot-avatars .avatar{width:42px;height:42px}}
 @media(max-width:720px){.photo-card{height:clamp(315px,calc(100dvh - 345px),580px)}.questionnaire .question-footer{position:sticky;bottom:66px;z-index:2;background:var(--panel);padding-bottom:10px}}
+
+/* Invitation entry is a separate, private step before room content. */
+.entry-screen{background:radial-gradient(ellipse at top,#f2f7ed 0%,var(--bg) 70%)}
+.entry-card{max-width:465px;padding:34px;gap:17px}.entry-key{background:#e7f2e6;color:#367b63;width:58px;height:58px;border-radius:19px;display:grid;place-items:center;margin:0 auto}
+.entry-card h1{font-size:clamp(25px,6vw,32px);line-height:1.25}.entry-card p{line-height:1.65;margin:0}
+.entry-form{text-align:left;gap:13px;margin-top:5px}.entry-form input{min-height:52px;font-size:16px;letter-spacing:.6px}.entry-form .btn{min-height:48px;justify-content:center}.entry-form .notice{margin:0}
+.entry-private{display:flex;align-items:center;justify-content:center;gap:7px;color:#687769;font-size:12px;line-height:1.6}.entry-private svg{flex:none}
+.entry-footer{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.entry-footer .text-button{font-size:13px}
+.entry-demo-code{font-size:12px!important}.entry-demo-code strong{color:#367b63}.share-code-label{margin-top:16px}.share-code-label input{font-size:14px;letter-spacing:.4px}
+@media(max-width:720px){.entry-card{padding:24px 20px}.entry-screen{gap:22px}.entry-footer{gap:13px}}
