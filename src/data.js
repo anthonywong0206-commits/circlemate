@@ -3,6 +3,11 @@ const url=import.meta.env.VITE_SUPABASE_URL
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 export const demo = !(url && key && !url.includes('YOUR-PROJECT'))
 export const supabase=demo?null:createClient(url,key)
+// Select the isolated shared-project namespace only when explicitly configured.
+const prefix=import.meta.env.VITE_SUPABASE_NAMESPACE==='circlemate'?'circlemate_':''
+const dbTable=name=>supabase.from(prefix+name)
+const dbRpc=(name,args)=>supabase.rpc(prefix+name,args)
+const roomsRelation=prefix?'rooms:circlemate_rooms(id,name,description)':'rooms(id,name,description)'
 export const zodiac=['白羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','人馬座','山羊座','水瓶座','雙魚座']
 export const mbti=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP']
 export const districts=['中西區','灣仔區','東區','南區','油尖旺區','深水埗區','九龍城區','黃大仙區','觀塘區','荃灣區','葵青區','沙田區','大埔區','北區','元朗區','屯門區','西貢區','離島區']
@@ -40,27 +45,27 @@ const favKey=(r,u)=>r+':'+u
 function cleanPayload(p){return {name:p.name.trim(),age:p.age||null,district:(p.district||'').trim(),instagram_url:normalizeInstagram(p.instagram_url)||'',zodiac:p.zodiac||'',mbti:p.mbti||'',experience:p.experience||'',bio:p.bio||'',interests:p.interests||[],values:p.values||{},avatar_path:p.avatar_path||null}}
 export async function isPlatformAdmin(uid){
  if(demo)return uid===adminId
- return check(await supabase.rpc('is_platform_admin'))
+ return check(await dbRpc('is_platform_admin'))
 }
 export async function getManagedRooms(uid){
  if(demo){if(uid!==adminId)throw Error('只有平台管理員可管理房間。');const s=read();return s.rooms.filter(r=>demoRole(s,r.id,uid)==='admin').map(r=>({id:r.id,name:r.name,description:r.description}))}
- return check(await supabase.rpc('managed_rooms'))
+ return check(await dbRpc('managed_rooms'))
 }
 export async function getRoom(roomId,uid){
  if(demo){const s=read(),role=demoRole(s,roomId,uid),r=s.rooms.find(x=>x.id===roomId);return role&&r?{id:r.id,name:r.name,description:r.description,role}:null}
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId))return null
- const row=check(await supabase.from('room_members').select('role,rooms(id,name,description)').eq('user_id',uid).eq('room_id',roomId).maybeSingle())
+ const row=check(await dbTable('room_members').select('role,'+roomsRelation).eq('user_id',uid).eq('room_id',roomId).maybeSingle())
  return row?.rooms?{...row.rooms,role:row.role}:null
 }
 export async function loadRoom(roomId,uid){
  if(demo){const s=read();requireMember(s,roomId,uid);const role=demoRole(s,roomId,uid);return {profiles:s.profiles[roomId]||[],fields:s.fields[roomId]||[],favorites:s.favorites[favKey(roomId,uid)]||[],members:role==='admin'?s.members[roomId]:s.members[roomId].filter(m=>m.user_id===uid),submissions:(s.submissions[roomId]||[]).filter(x=>role==='admin'||x.submitted_by===uid)}}
  const [p,f,v,fa,m,ss]=await Promise.all([
- supabase.from('profiles').select('*').eq('room_id',roomId).order('updated_at',{ascending:false}),
- supabase.from('room_fields').select('*').eq('room_id',roomId).order('position'),
- supabase.from('profile_values').select('*').eq('room_id',roomId),
- supabase.from('favorites').select('target_profile_id').eq('room_id',roomId).eq('user_id',uid),
- supabase.from('room_members').select('user_id,role,joined_at').eq('room_id',roomId),
- supabase.from('profile_submissions').select('*').eq('room_id',roomId).order('created_at',{ascending:false})
+ dbTable('profiles').select('*').eq('room_id',roomId).order('updated_at',{ascending:false}),
+ dbTable('room_fields').select('*').eq('room_id',roomId).order('position'),
+ dbTable('profile_values').select('*').eq('room_id',roomId),
+ dbTable('favorites').select('target_profile_id').eq('room_id',roomId).eq('user_id',uid),
+ dbTable('room_members').select('user_id,role,joined_at').eq('room_id',roomId),
+ dbTable('profile_submissions').select('*').eq('room_id',roomId).order('created_at',{ascending:false})
  ])
  const profiles=check(p),fields=check(f),values=check(v),favorites=check(fa).map(x=>x.target_profile_id),roomMembers=check(m),submissions=check(ss)
  const paths=[...new Set([...profiles.map(p=>p.avatar_path),...submissions.map(s=>s.payload?.avatar_path)].filter(Boolean))]
@@ -70,19 +75,19 @@ export async function loadRoom(roomId,uid){
 }
 export async function createRoom(name,description,uid){
  if(demo){if(uid!==adminId)throw Error('只有平台管理員可以建立房間。');const s=read(),id=crypto.randomUUID(),code=crypto.randomUUID().replaceAll('-','').toUpperCase();s.rooms.push({id,name,description,code});s.members[id]=[{user_id:uid,role:'admin'}];s.profiles[id]=[];s.fields[id]=[];s.submissions[id]=[];write(s);return {room_id:id,code}}
- return check(await supabase.rpc('create_room',{n:name,d:description}))
+ return check(await dbRpc('create_room',{n:name,d:description}))
 }
 export async function joinRoomLink(roomId,code,uid){
  if(demo){const s=read(),room=s.rooms.find(r=>r.id===roomId&&r.code===code.trim().toUpperCase());if(!room)throw Error('房間邀請連結無效或已失效。');if(!demoRole(s,room.id,uid))s.members[room.id].push({user_id:uid,role:'member'});write(s);return room.id}
- return check(await supabase.rpc('join_room_link',{r:roomId,c:code}))
+ return check(await dbRpc('join_room_link',{r:roomId,c:code}))
 }
 export async function getInvite(roomId,rotate=false,uid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);const r=s.rooms.find(r=>r.id===roomId);if(rotate){r.code=crypto.randomUUID().replaceAll('-','').toUpperCase();write(s)}return r.code}
- return check(await supabase.rpc('invite_code',{r:roomId,rotate}))
+ return check(await dbRpc('invite_code',{r:roomId,rotate}))
 }
 export async function updateRoom(roomId,name,description,uid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);Object.assign(s.rooms.find(r=>r.id===roomId),{name,description});write(s);return}
- check(await supabase.from('rooms').update({name,description}).eq('id',roomId))
+ check(await dbTable('rooms').update({name,description}).eq('id',roomId))
 }
 async function picture(roomId,uid,p,file){
  if(!file)return {path:p.avatar_path||null,url:p.avatar_url,uploaded:false}
@@ -101,46 +106,46 @@ export async function submitProfile(roomId,uid,p,file,consent){
  if(!consent)throw Error('請先確認已取得本人同意。')
  return uploadAndCall(roomId,uid,p,file,async(payload,pic)=>{
   if(demo){const s=read();requireMember(s,roomId,uid);const id=crypto.randomUUID();s.submissions[roomId].unshift({id,submitted_by:uid,payload:{...payload,avatar_url:pic.url},consent_confirmed:true,status:'pending',created_at:new Date().toISOString(),review_message:''});write(s);return id}
-  return check(await supabase.rpc('submit_person',{r:roomId,p:payload,consent:true}))
+  return check(await dbRpc('submit_person',{r:roomId,p:payload,consent:true}))
  })
 }
 export async function savePerson(roomId,uid,p,file,profileId=null){
  return uploadAndCall(roomId,uid,p,file,async(payload,pic)=>{
   if(demo){const s=read();requireAdmin(s,roomId,uid);const arr=s.profiles[roomId]||[],id=profileId||crypto.randomUUID();if(profileId&&!arr.some(x=>x.id===id))throw Error('找不到檔案。');const profile={...payload,id,avatar_url:pic.url};s.profiles[roomId]=profileId?arr.map(x=>x.id===id?profile:x):[...arr,profile];write(s);return id}
-  return check(await supabase.rpc('save_person',{r:roomId,pid:profileId,p:payload}))
+  return check(await dbRpc('save_person',{r:roomId,pid:profileId,p:payload}))
  })
 }
 export async function approveSubmission(roomId,uid,sid,p,file){
  return uploadAndCall(roomId,uid,p,file,async(payload,pic)=>{
   if(demo){const s=read();requireAdmin(s,roomId,uid);const sub=s.submissions[roomId].find(x=>x.id===sid);if(!sub||sub.status!=='pending')throw Error('此提交已處理。');const id=crypto.randomUUID();s.profiles[roomId].push({...payload,id,avatar_url:pic.url});Object.assign(sub,{status:'approved',published_profile_id:id,reviewed_at:new Date().toISOString(),reviewed_by:uid});write(s);return id}
-  return check(await supabase.rpc('approve_person',{sid,p:payload}))
+  return check(await dbRpc('approve_person',{sid,p:payload}))
  })
 }
 export async function rejectSubmission(roomId,uid,sid,message=''){
  if(demo){const s=read();requireAdmin(s,roomId,uid);const sub=s.submissions[roomId].find(x=>x.id===sid);if(!sub||sub.status!=='pending')throw Error('此提交已處理。');Object.assign(sub,{status:'rejected',review_message:message,reviewed_at:new Date().toISOString(),reviewed_by:uid});write(s);return}
- check(await supabase.rpc('reject_person',{sid,message}))
+ check(await dbRpc('reject_person',{sid,message}))
 }
 export async function deletePerson(roomId,uid,pid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);s.profiles[roomId]=s.profiles[roomId].filter(p=>p.id!==pid);for(const k of Object.keys(s.favorites))if(k.startsWith(roomId+':'))s.favorites[k]=s.favorites[k].filter(x=>x!==pid);write(s);return}
- check(await supabase.from('profiles').delete().eq('id',pid).eq('room_id',roomId))
+ check(await dbTable('profiles').delete().eq('id',pid).eq('room_id',roomId))
 }
 export async function toggleFavorite(roomId,uid,target,active){
  if(demo){const s=read();requireMember(s,roomId,uid);const k=favKey(roomId,uid),favorites=s.favorites[k]||[];s.favorites[k]=active?favorites.filter(x=>x!==target):[...new Set([...favorites,target])];write(s);return}
- if(active)check(await supabase.from('favorites').delete().eq('room_id',roomId).eq('user_id',uid).eq('target_profile_id',target))
- else check(await supabase.from('favorites').insert({room_id:roomId,user_id:uid,target_profile_id:target}))
+ if(active)check(await dbTable('favorites').delete().eq('room_id',roomId).eq('user_id',uid).eq('target_profile_id',target))
+ else check(await dbTable('favorites').insert({room_id:roomId,user_id:uid,target_profile_id:target}))
 }
 export async function saveField(roomId,field,uid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);const fields=s.fields[roomId]||[],id=field.id||crypto.randomUUID(),previous=fields.find(f=>f.id===id);const updated={...field,id,position:field.position??fields.length};s.fields[roomId]=previous?fields.map(f=>f.id===id?updated:f):[...fields,updated];for(const p of s.profiles[roomId]||[]){if(p.values?.[id]&&!updated.options.includes(p.values[id]))delete p.values[id]}write(s);return}
  const {id,label,options,position}=field
- if(id)check(await supabase.from('room_fields').update({label,options,position}).eq('id',id).eq('room_id',roomId))
- else check(await supabase.from('room_fields').insert({room_id:roomId,label,options,position}))
+ if(id)check(await dbTable('room_fields').update({label,options,position}).eq('id',id).eq('room_id',roomId))
+ else check(await dbTable('room_fields').insert({room_id:roomId,label,options,position}))
 }
 export async function deleteField(roomId,id,uid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);s.fields[roomId]=(s.fields[roomId]||[]).filter(f=>f.id!==id);for(const p of s.profiles[roomId]||[])delete p.values?.[id];write(s);return}
- check(await supabase.from('room_fields').delete().eq('room_id',roomId).eq('id',id))
+ check(await dbTable('room_fields').delete().eq('room_id',roomId).eq('id',id))
 }
 export async function removeMember(roomId,uid,admin){
  if(demo){const s=read();requireAdmin(s,roomId,admin);s.members[roomId]=s.members[roomId].filter(p=>p.user_id!==uid);write(s);return}
- check(await supabase.from('room_members').delete().eq('room_id',roomId).eq('user_id',uid))
+ check(await dbTable('room_members').delete().eq('room_id',roomId).eq('user_id',uid))
 }
 export function readDemoUser(role='admin'){return role==='admin'?{id:adminId,email:'demo-admin@circlemate.local'}:{id:memberId,email:'demo-member@circlemate.local'}}
