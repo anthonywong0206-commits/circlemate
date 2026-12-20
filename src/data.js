@@ -78,8 +78,8 @@ export async function createRoom(name,description,uid){
  return check(await dbRpc('create_room',{n:name,d:description}))
 }
 export async function joinRoomLink(roomId,code,uid){
- if(demo){const s=read(),room=s.rooms.find(r=>r.id===roomId&&r.code===code.trim().toUpperCase());if(!room)throw Error('房間邀請連結無效或已失效。');if(!demoRole(s,room.id,uid))s.members[room.id].push({user_id:uid,role:'member'});write(s);return room.id}
- return check(await dbRpc('join_room_link',{r:roomId,c:code}))
+ if(demo){const s=read(),room=s.rooms.find(r=>(!roomId||r.id===roomId)&&r.code===code.trim().toUpperCase());if(!room)throw Error('房間邀請連結無效或已失效。');if(!demoRole(s,room.id,uid))s.members[room.id].push({user_id:uid,role:'member'});write(s);return room.id}
+ return check(await dbRpc('join_room_link',{r:roomId||null,c:code.trim()}))
 }
 export async function getInvite(roomId,rotate=false,uid){
  if(demo){const s=read();requireAdmin(s,roomId,uid);const r=s.rooms.find(r=>r.id===roomId);if(rotate){r.code=crypto.randomUUID().replaceAll('-','').toUpperCase();write(s)}return r.code}
