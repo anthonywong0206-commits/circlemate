@@ -5,18 +5,29 @@ export const demo = !(url && key && !url.includes('YOUR-PROJECT'))
 export const supabase=demo?null:createClient(url,key)
 export const zodiac=['白羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','人馬座','山羊座','水瓶座','雙魚座']
 export const mbti=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP']
+export const districts=['中西區','灣仔區','東區','南區','油尖旺區','深水埗區','九龍城區','黃大仙區','觀塘區','荃灣區','葵青區','沙田區','大埔區','北區','元朗區','屯門區','西貢區','離島區']
+export const interestPresets=['行山','旅行','咖啡','美食','烹飪','閱讀','攝影','音樂','電影','追劇','唱歌','桌遊','打機','健身','跑步','瑜伽','籃球','足球','羽毛球','游泳','藝術','手作','設計','科技','寵物','義工服務','社區服務','心理健康','青少年服務','社會政策']
+export function normalizeInstagram(raw){
+ const input=String(raw||'').trim();if(!input)return ''
+ let handle=input.replace(/^@/,'')
+ if(/^(https?:\/\/)?(?:www\.)?instagram\.com\//i.test(input)){
+  try{const u=new URL(/^https?:\/\//i.test(input)?input:'https://'+input);if(!['instagram.com','www.instagram.com'].includes(u.hostname.toLowerCase())||u.username||u.password||u.port)return null;handle=u.pathname.replace(/^\//,'').replace(/\/$/,'')}catch{return null}
+ }
+ if(!/^[A-Za-z0-9._]{1,30}$/.test(handle)||['p','reel','reels','stories','explore','accounts','direct'].includes(handle.toLowerCase()))return null
+ return 'https://www.instagram.com/'+handle+'/'
+}
 export const adminId='demo-admin'
 export const memberId='demo-member'
 export const initialRoomId='demo-room'
 export const initialInvite='CIRCLEMATE'
 const demoRoom={id:'demo-room',name:'社工同學會',description:'認識同學、交流經驗，一起成長。',role:'admin',code:'CIRCLEMATE'}
 const members=[
- {id:'demo-1',name:'陳芷晴',age:24,zodiac:'天秤座',mbti:'ENFP',experience:'社區服務及長者服務實習',bio:'喜歡接觸不同社群，關心社區議題，最近對長者服務與社區營造特別感興趣！期待認識不同路向的人，一齊交流學習～',interests:['社區服務','行山','咖啡','攝影','閱讀'],avatar_url:'/avatars/1.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第一組'}},
- {id:'demo-2',name:'梁家樂',age:25,zodiac:'獅子座',mbti:'INTP',experience:'青年發展及活動策劃',bio:'喜歡用新方法解決問題。平時會打羽毛球，亦鍾意發掘好食嘅小店。',interests:['心理健康','籃球','科技'],avatar_url:'/avatars/2.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第二組'}},
- {id:'demo-3',name:'黃詠琳',age:23,zodiac:'雙魚座',mbti:'ESFJ',experience:'青少年服務及義工活動',bio:'最開心係同大家合作完成一件有意義嘅事。希望透過交流學習不同服務經驗。',interests:['青少年服務','藝術','音樂'],avatar_url:'/avatars/3.jpg',values:{'field-1':'心理學','field-2':'第一組'}},
- {id:'demo-4',name:'鄭浩賢',age:24,zodiac:'巨蟹座',mbti:'INFJ',experience:'社區工作及研究',bio:'對社區發展與社會政策有興趣。喜歡閱讀、紀錄生活同探索香港不同角落。',interests:['社區服務','閱讀','攝影'],avatar_url:'/avatars/4.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第二組'}},
- {id:'demo-5',name:'何嘉敏',age:29,zodiac:'水瓶座',mbti:'ENFJ',experience:'精神健康推廣、團體工作',bio:'正在探索藝術與精神健康服務的可能性，歡迎分享創意和生活小事。',interests:['心理健康','咖啡','藝術'],avatar_url:'/avatars/5.jpg',values:{'field-1':'心理學','field-2':'第三組'}},
- {id:'demo-6',name:'林俊傑',age:28,zodiac:'山羊座',mbti:'ISTJ',experience:'非牟利機構行政及社會服務',bio:'工作以外會行山同煮飯。希望同唔同背景嘅同學互相學習。',interests:['行山','社會政策','咖啡'],avatar_url:'/avatars/6.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第三組'}},
+ {id:'demo-1',district:'九龍城區',instagram_url:'',name:'陳芷晴',age:24,zodiac:'天秤座',mbti:'ENFP',experience:'社區服務及長者服務實習',bio:'喜歡接觸不同社群，關心社區議題，最近對長者服務與社區營造特別感興趣！期待認識不同路向的人，一齊交流學習～',interests:['社區服務','行山','咖啡','攝影','閱讀'],avatar_url:'/avatars/1.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第一組'}},
+ {id:'demo-2',district:'觀塘區',instagram_url:'',name:'梁家樂',age:25,zodiac:'獅子座',mbti:'INTP',experience:'青年發展及活動策劃',bio:'喜歡用新方法解決問題。平時會打羽毛球，亦鍾意發掘好食嘅小店。',interests:['心理健康','籃球','科技'],avatar_url:'/avatars/2.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第二組'}},
+ {id:'demo-3',district:'沙田區',instagram_url:'',name:'黃詠琳',age:23,zodiac:'雙魚座',mbti:'ESFJ',experience:'青少年服務及義工活動',bio:'最開心係同大家合作完成一件有意義嘅事。希望透過交流學習不同服務經驗。',interests:['青少年服務','藝術','音樂'],avatar_url:'/avatars/3.jpg',values:{'field-1':'心理學','field-2':'第一組'}},
+ {id:'demo-4',district:'油尖旺區',instagram_url:'',name:'鄭浩賢',age:24,zodiac:'巨蟹座',mbti:'INFJ',experience:'社區工作及研究',bio:'對社區發展與社會政策有興趣。喜歡閱讀、紀錄生活同探索香港不同角落。',interests:['社區服務','閱讀','攝影'],avatar_url:'/avatars/4.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第二組'}},
+ {id:'demo-5',district:'東區',instagram_url:'',name:'何嘉敏',age:29,zodiac:'水瓶座',mbti:'ENFJ',experience:'精神健康推廣、團體工作',bio:'正在探索藝術與精神健康服務的可能性，歡迎分享創意和生活小事。',interests:['心理健康','咖啡','藝術'],avatar_url:'/avatars/5.jpg',values:{'field-1':'心理學','field-2':'第三組'}},
+ {id:'demo-6',district:'荃灣區',instagram_url:'',name:'林俊傑',age:28,zodiac:'山羊座',mbti:'ISTJ',experience:'非牟利機構行政及社會服務',bio:'工作以外會行山同煮飯。希望同唔同背景嘅同學互相學習。',interests:['行山','社會政策','咖啡'],avatar_url:'/avatars/6.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第三組'}},
 ]
 const seed={rooms:[demoRoom],fields:{'demo-room':[{id:'field-1',label:'修讀領域',options:['社會工作（榮譽）學士','心理學','其他'],position:0},{id:'field-2',label:'組別',options:['第一組','第二組','第三組'],position:1}]},profiles:{'demo-room':members},favorites:{},submissions:{'demo-room':[]},members:{'demo-room':[{user_id:adminId,role:'admin'},{user_id:memberId,role:'member'}]}}
 const read=()=>{try{return JSON.parse(localStorage.getItem('circlemate-demo-v4'))||structuredClone(seed)}catch{return structuredClone(seed)}}
@@ -26,7 +37,7 @@ function demoRole(s,r,u){return s.members[r]?.find(m=>m.user_id===u)?.role}
 function requireAdmin(s,r,u){if(demoRole(s,r,u)!=='admin')throw Error('只有管理員可以管理公開檔案。')}
 function requireMember(s,r,u){if(!demoRole(s,r,u))throw Error('你尚未加入此房間。')}
 const favKey=(r,u)=>r+':'+u
-function cleanPayload(p){return {name:p.name.trim(),age:p.age||null,zodiac:p.zodiac||'',mbti:p.mbti||'',experience:p.experience||'',bio:p.bio||'',interests:p.interests||[],values:p.values||{},avatar_path:p.avatar_path||null}}
+function cleanPayload(p){return {name:p.name.trim(),age:p.age||null,district:(p.district||'').trim(),instagram_url:normalizeInstagram(p.instagram_url)||'',zodiac:p.zodiac||'',mbti:p.mbti||'',experience:p.experience||'',bio:p.bio||'',interests:p.interests||[],values:p.values||{},avatar_path:p.avatar_path||null}}
 export async function isPlatformAdmin(uid){
  if(demo)return uid===adminId
  return check(await supabase.rpc('is_platform_admin'))

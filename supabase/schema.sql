@@ -1,4 +1,4 @@
--- CircleMate v3: independent private rooms and platform-admin-only room creation. Run once in a NEW Supabase project.
+-- CircleMate v4: private rooms, admin approval, district and Instagram profile fields. Run once in a NEW Supabase project.
 begin;
 create schema if not exists private;
 revoke all on schema private from public;
@@ -20,6 +20,8 @@ revoke all on private.room_invites from public,anon,authenticated;
 create table public.profiles (
   id uuid primary key default gen_random_uuid(), room_id uuid not null references public.rooms on delete cascade,
   name text not null check(char_length(btrim(name)) between 1 and 80), age integer check(age between 13 and 120),
+  district text not null default '' check(char_length(district)<=80),
+  instagram_url text not null default '' check(instagram_url='' or instagram_url ~ '^https://www[.]instagram[.]com/[A-Za-z0-9._]{1,30}/$'),
   zodiac text not null default '' check(char_length(zodiac)<=30), mbti text not null default '' check(char_length(mbti)<=10),
   experience text not null default '' check(char_length(experience)<=1000), interests text[] not null default '{}' check(cardinality(interests)<=15),
   bio text not null default '' check(char_length(bio)<=1000), avatar_path text,
@@ -116,8 +118,10 @@ begin
  if jsonb_typeof(p->'name') is distinct from 'string' or char_length(btrim(coalesce(p->>'name',''))) not between 1 and 80 then raise exception 'Invalid name';end if;
  if p ? 'age' and jsonb_typeof(p->'age') not in ('null','number') then raise exception 'Invalid age type';end if;
  if nullif(p->>'age','') is not null and (p->>'age')::integer not between 13 and 120 then raise exception 'Invalid age';end if;
- if exists(select 1 from jsonb_each(p) e where e.key in ('bio','experience','zodiac','mbti') and jsonb_typeof(e.value) <> 'string') then raise exception 'Invalid text field';end if;
+ if exists(select 1 from jsonb_each(p) e where e.key in ('bio','experience','zodiac','mbti','district','instagram_url') and jsonb_typeof(e.value) <> 'string') then raise exception 'Invalid text field';end if;
  if char_length(coalesce(p->>'bio',''))>1000 or char_length(coalesce(p->>'experience',''))>1000 or char_length(coalesce(p->>'zodiac',''))>30 or char_length(coalesce(p->>'mbti',''))>10 then raise exception 'Profile text too long';end if;
+ if char_length(coalesce(p->>'district',''))>80 then raise exception 'District too long';end if;
+ if coalesce(p->>'instagram_url','')<>'' and (p->>'instagram_url') !~ '^https://www[.]instagram[.]com/[A-Za-z0-9._]{1,30}/$' then raise exception 'Invalid Instagram profile link';end if;
  if jsonb_typeof(coalesce(p->'interests','[]'::jsonb)) is distinct from 'array' or jsonb_array_length(coalesce(p->'interests','[]'::jsonb))>15 then raise exception 'Invalid interests';end if;
  if exists(select 1 from jsonb_array_elements(coalesce(p->'interests','[]'::jsonb)) x where jsonb_typeof(x)<>'string' or char_length(x#>>'{}')>100) then raise exception 'Invalid interest';end if;
  if jsonb_typeof(coalesce(p->'values','{}'::jsonb)) is distinct from 'object' then raise exception 'Invalid categories';end if;
@@ -136,10 +140,10 @@ begin
  if not private.is_admin(r) then raise exception 'Administrator access required';end if;
  perform private.validate_payload(r,p);
  if pid is null then
-  insert into public.profiles(room_id,name,age,zodiac,mbti,experience,interests,bio,avatar_path,created_by)
-  values(r,btrim(p->>'name'),nullif(p->>'age','')::integer,coalesce(p->>'zodiac',''),coalesce(p->>'mbti',''),coalesce(p->>'experience',''),array(select jsonb_array_elements_text(coalesce(p->'interests','[]'::jsonb))),coalesce(p->>'bio',''),nullif(p->>'avatar_path',''),auth.uid()) returning id into target;
+  insert into public.profiles(room_id,name,age,district,instagram_url,zodiac,mbti,experience,interests,bio,avatar_path,created_by)
+  values(r,btrim(p->>'name'),nullif(p->>'age','')::integer,coalesce(p->>'district',''),coalesce(p->>'instagram_url',''),coalesce(p->>'zodiac',''),coalesce(p->>'mbti',''),coalesce(p->>'experience',''),array(select jsonb_array_elements_text(coalesce(p->'interests','[]'::jsonb))),coalesce(p->>'bio',''),nullif(p->>'avatar_path',''),auth.uid()) returning id into target;
  else
-  update public.profiles set name=btrim(p->>'name'),age=nullif(p->>'age','')::integer,zodiac=coalesce(p->>'zodiac',''),mbti=coalesce(p->>'mbti',''),experience=coalesce(p->>'experience',''),interests=array(select jsonb_array_elements_text(coalesce(p->'interests','[]'::jsonb))),bio=coalesce(p->>'bio',''),avatar_path=nullif(p->>'avatar_path',''),updated_at=now() where id=pid and room_id=r returning id into target;
+  update public.profiles set name=btrim(p->>'name'),age=nullif(p->>'age','')::integer,district=coalesce(p->>'district',''),instagram_url=coalesce(p->>'instagram_url',''),zodiac=coalesce(p->>'zodiac',''),mbti=coalesce(p->>'mbti',''),experience=coalesce(p->>'experience',''),interests=array(select jsonb_array_elements_text(coalesce(p->'interests','[]'::jsonb))),bio=coalesce(p->>'bio',''),avatar_path=nullif(p->>'avatar_path',''),updated_at=now() where id=pid and room_id=r returning id into target;
   if target is null then raise exception 'Profile not found';end if;
  end if;
  delete from public.profile_values where room_id=r and profile_id=target;
@@ -156,7 +160,7 @@ begin
  perform private.validate_payload(r,p);
  a:=nullif(p->>'avatar_path','');
  if a is not null and a not like r::text||'/'||auth.uid()::text||'/%' then raise exception 'Invalid submission avatar';end if;
- insert into public.profile_submissions(room_id,submitted_by,payload,consent_confirmed) values(r,auth.uid(),jsonb_build_object('name',btrim(p->>'name'),'age',p->'age','zodiac',coalesce(p->>'zodiac',''),'mbti',coalesce(p->>'mbti',''),'experience',coalesce(p->>'experience',''),'bio',coalesce(p->>'bio',''),'interests',coalesce(p->'interests','[]'::jsonb),'values',coalesce(p->'values','{}'::jsonb),'avatar_path',a),true) returning id into sid;
+ insert into public.profile_submissions(room_id,submitted_by,payload,consent_confirmed) values(r,auth.uid(),jsonb_build_object('name',btrim(p->>'name'),'age',p->'age','district',coalesce(p->>'district',''),'instagram_url',coalesce(p->>'instagram_url',''),'zodiac',coalesce(p->>'zodiac',''),'mbti',coalesce(p->>'mbti',''),'experience',coalesce(p->>'experience',''),'bio',coalesce(p->>'bio',''),'interests',coalesce(p->'interests','[]'::jsonb),'values',coalesce(p->'values','{}'::jsonb),'avatar_path',a),true) returning id into sid;
  return sid;
 end $$;
 -- Approval locks the pending row and publishes the edited information atomically.

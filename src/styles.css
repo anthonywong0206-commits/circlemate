@@ -23,3 +23,94 @@
 /* v3 private rooms and separate platform admin portal */
 .room-fixed{cursor:default;justify-content:flex-start;border:1px solid #e8e8e0;background:#f7f7ef}.room-fixed:hover{background:#f7f7ef}.room-fixed svg{color:#348469}.room-fixed span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-isolation-note{font-size:10.5px;color:#7a8177;margin:8px 2px 0;line-height:1.5}.mobile-private-label{margin-left:auto;font-size:10px;color:#638171}.platform-back{display:inline-flex;align-items:center;gap:5px;margin-top:8px;color:#51846f}.platform-shell{min-height:100vh;background:var(--bg,#faf7f0)}.platform-header{padding:23px clamp(18px,5vw,70px);display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #e9e6e0;background:#fffdfa}.platform-header-actions{display:flex;align-items:center;gap:12px}.platform-content{max-width:1200px;margin:0 auto;padding:55px 30px}.page-heading-actions{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}.page-heading-actions>button{margin-top:22px;white-space:nowrap}.admin-eyebrow{font-size:13px!important;color:#348469!important;font-weight:700;margin-bottom:9px!important}.platform-room-row{padding:17px;gap:16px}.platform-room-icon{height:48px;width:48px;border-radius:14px;display:grid;place-items:center;color:#348469;background:#eaf2e9;flex-shrink:0}.platform-room-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}.room-link-box{width:100%;background:white;border:1px solid #e7e5dc;border-radius:14px;padding:15px}.room-link-box input,.room-url-panel input{font-family:monospace;font-size:12px;color:#2c344d;max-width:100%;width:100%;overflow:hidden;text-overflow:ellipsis}.link-actions{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.room-link-box p{margin-top:10px;font-size:12px;line-height:1.6;color:#737768}.room-url-panel{display:flex;flex-direction:column;align-items:stretch;gap:16px}.room-url-panel .invite-actions{align-items:flex-start}.modal-actions{display:flex;justify-content:flex-end;margin-top:15px}.room-welcome .welcome-card>svg{color:#348469;margin:0 auto}
 @media(max-width:720px){.platform-header{padding:15px 18px;gap:10px;flex-wrap:wrap}.platform-header .brand-cn{font-size:24px}.platform-header-actions{gap:6px;flex-wrap:wrap}.platform-header-actions .btn{font-size:11px;padding:8px}.platform-content{padding:25px 15px}.page-heading-actions{flex-direction:column;gap:12px}.page-heading-actions>button{margin-top:0}.platform-room-row{flex-wrap:wrap;padding:13px;gap:10px}.platform-room-actions{width:100%;justify-content:flex-end}.platform-room-actions .btn{font-size:12px;padding:7px 10px}.platform-room-icon{height:40px;width:40px}.room-isolation-note{display:none}.room-link-box{padding:10px}.room-url-panel .invite-actions{width:100%}}
+
+/* v4: photo-led discovery, an original CircleMate card using the existing palette. */
+.discover-v4{max-width:1010px;margin:0 auto}
+.discover-heading{margin-bottom:19px}
+.discover-heading h1{font-size:34px;margin-bottom:6px}
+.photo-layout{grid-template-columns:minmax(0,490px) minmax(225px,320px);gap:28px;align-items:start}
+.photo-layout .discovery-main{width:100%;max-width:490px}
+.photo-card{position:relative;isolation:isolate;display:block;width:100%;height:clamp(390px,calc(100vh - 260px),620px);padding:0;border:0;border-radius:28px;overflow:hidden;background:#dce7de;text-align:left;color:white;box-shadow:0 14px 32px #2b2c291c;animation:slide-in .18s ease;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.photo-card>.avatar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 37%;display:flex;align-items:center;justify-content:center;font-size:120px;user-select:none}
+.photo-shade{position:absolute;inset:0;background:linear-gradient(180deg,#17252233 0%,transparent 20%,transparent 44%,#121c1b40 64%,#10201de8 91%,#10201df5 100%);pointer-events:none}
+.photo-count{position:absolute;top:16px;right:16px;border:1px solid #ffffff5c;background:#192b2c6b;border-radius:99px;font-size:12px;line-height:1.2;padding:8px 12px;font-weight:650;color:white;backdrop-filter:blur(6px)}
+.photo-summary{position:absolute;inset:auto 0 0;padding:26px 25px 18px;display:flex;flex-direction:column;gap:10px;text-shadow:0 1px 5px #0a171b5e}
+.photo-name{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;line-height:1.15}
+.photo-name>span:first-child{font-size:36px;letter-spacing:-1px;font-weight:800;overflow-wrap:anywhere}
+.photo-age{font-size:20px;font-weight:550}
+.photo-meta{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:550;color:#f4f7f3}
+.photo-meta span{display:inline-flex;align-items:center;gap:5px}
+.photo-meta span+span{border-left:1px solid #ffffff65;padding-left:12px}
+.photo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.photo-chips span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#f6fcf426;border:1px solid #ffffff42;padding:5px 11px;border-radius:8px;font-weight:650;font-size:12px}
+.photo-more{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff36;padding-top:12px;margin-top:1px;font-size:13px;font-weight:700;color:#fff}
+.photo-more svg{background:#ffffff20;border-radius:50%;box-sizing:content-box;padding:7px;flex:none}
+.photo-controls{margin-top:15px;gap:10px}
+.photo-controls .control{height:48px;min-width:0;border-radius:17px}
+.photo-aside{display:flex;flex-direction:column;gap:14px}
+.photo-aside .side-card{padding:23px;background:#fffefa}
+.photo-aside .member-total{margin:10px 0 15px;font-size:14px}
+.photo-aside .snapshot-avatars{margin-bottom:18px}
+.photo-popular .chips{margin-top:15px}
+.private-note{display:flex;align-items:flex-start;gap:9px;color:#647867;font-size:13px;line-height:1.7;padding:8px 9px}
+.private-note svg{flex:none;margin-top:2px}
+.profile-location{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted);margin:0 0 16px}
+.instagram-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:#a34c74;background:#f9e8f0;border-radius:9px;padding:8px 11px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.instagram-link:hover{text-decoration:underline}
+.questionnaire{background:var(--panel);border:1px solid var(--line);border-radius:24px;max-width:810px;margin:0 auto;box-shadow:var(--shadow);padding:30px 38px;min-height:420px}
+.question-progress{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.2px}
+.question-progress-track{width:100%;height:7px;border-radius:99px;background:#eeeae4;overflow:hidden}
+.question-progress-track i{display:block;height:100%;background:linear-gradient(90deg,#79b59f,#2d9070);border-radius:inherit;transition:width .18s}
+.question-body{min-height:235px;padding:30px 0 24px;animation:slide-in .17s ease}
+.question-heading h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.8px;line-height:1.38}
+.question-heading p{font-size:14px;line-height:1.65;margin:11px 0 25px;color:var(--muted)}
+.question-answer{display:flex;flex-direction:column;gap:12px}
+.question-answer>input,.question-answer>textarea{width:100%;font-size:17px;border:1px solid #dddcd4;background:#fcfaf6;padding:15px 16px;border-radius:13px;outline:none}
+.question-answer textarea{resize:vertical}
+.question-answer>input:focus,.question-answer>textarea:focus{border-color:#62a38a;box-shadow:0 0 0 3px #8ec2aa22}
+.question-options{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-start}
+.question-pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #dbded8;background:#f6f7f2;color:#3a5149;padding:10px 15px;border-radius:999px;font-size:14px;font-weight:650;min-height:43px;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+.question-pill.chosen{background:#d8eee3;border-color:#5ba384;color:#13573c;box-shadow:inset 0 0 0 1px #5ba384}
+.question-pill:hover{border-color:#73a890}
+.question-pill svg{flex:none}
+.question-answer>.question-pill{align-self:flex-start}
+.question-selected{font-size:13px;color:#42775f;font-weight:700;margin:0 0 1px}
+.other-pill{background:#fff7ed;color:#9a593f;border-style:dashed;border-color:#e0b59e}
+.custom-interest{display:flex;gap:9px;align-items:stretch}
+.custom-interest input{min-width:0;flex:1;padding:12px;background:#fcfaf6;border:1px solid #dddcd4;border-radius:11px}
+.custom-interest .btn{flex:none}
+.question-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding-top:20px;margin-top:12px}
+.question-next{display:flex;gap:16px;align-items:center}
+.question-footer .btn{min-width:120px}
+.question-photo{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.photo-upload{position:relative;width:180px;height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:22px;border:1px dashed #7aac95;background:#e8f2eb;cursor:pointer}
+.photo-upload .avatar{width:100%;height:100%;object-fit:cover;font-size:70px}
+.photo-upload>div{display:flex;position:absolute;inset:auto 0 0;gap:8px;justify-content:center;align-items:center;padding:13px;color:#fff;background:#28483eda;font-size:13px}
+.photo-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.question-ig{display:flex;align-items:center;gap:10px;padding:0 14px;background:#fcfaf6;border:1px solid #dddcd4;border-radius:13px;color:#b45781}
+.question-ig input{border:0;padding:15px 0;background:transparent;min-width:0;flex:1;color:var(--ink);font-size:15px;outline:none}
+.question-ig:focus-within{border-color:#a76c91}
+.question-review{display:flex;gap:20px;align-items:flex-start;border:1px solid var(--line);padding:14px;border-radius:17px;background:#fbfaf6}
+.question-review>.avatar{width:130px;height:165px;border-radius:12px;object-fit:cover;flex-shrink:0}
+.question-review .profile-info{min-width:0;flex:1;padding:0;overflow-wrap:anywhere}
+.question-review .profile-name h2{font-size:23px}
+@media(max-width:1000px) and (min-width:721px){.photo-layout{grid-template-columns:minmax(0,1fr);justify-items:center}.photo-aside{width:100%;max-width:490px}.discover-heading{max-width:490px;margin:0 auto 19px}.photo-card{height:clamp(400px,calc(100vh - 250px),620px)}}
+@media(max-width:720px){
+ .discover-heading{margin-bottom:12px}.discover-heading h1{font-size:24px;margin-bottom:3px}.discover-heading p{font-size:12px}
+ .photo-layout{display:flex;flex-direction:column;gap:17px;align-items:center}
+ .photo-card{height:clamp(340px,calc(100dvh - 292px),580px);border-radius:22px}
+ .photo-count{right:13px;top:13px;padding:7px 10px}
+ .photo-summary{padding:20px 18px 13px;gap:8px}.photo-name>span:first-child{font-size:30px}.photo-age{font-size:18px}.photo-meta{font-size:12px;gap:6px 9px}.photo-meta span+span{padding-left:9px}.photo-chips span{font-size:11px;padding:4px 9px}.photo-more{padding-top:9px;font-size:12px}
+ .photo-controls{margin-top:10px;gap:8px}.photo-controls .control{border-radius:14px;height:43px}
+ .photo-aside{width:100%;max-width:490px;margin-top:0}.photo-aside .side-card{padding:17px}
+ .questionnaire{padding:20px 18px;border-radius:18px;min-height:360px}.question-body{padding:23px 0 14px;min-height:215px}
+ .question-heading h2{font-size:24px}.question-heading p{font-size:13px;margin:8px 0 19px}
+ .question-options{gap:7px}.question-pill{font-size:13px;min-height:38px;padding:9px 12px}
+ .question-footer{padding-top:15px;gap:8px}.question-footer .btn{min-width:0;padding:11px 13px;font-size:13px}.question-next{gap:8px}
+ .question-review{flex-direction:column;gap:13px}.question-review>.avatar{width:100%;height:200px}.question-review .profile-info{width:100%}
+ .question-answer>input,.question-answer>textarea{font-size:16px}
+}
+@media(max-width:360px){.photo-summary{padding:16px 13px 11px}.photo-name>span:first-child{font-size:26px}.questionnaire{padding:18px 13px}.question-footer .btn{padding:9px 10px}.question-pill{font-size:12px;padding:8px 10px}}
+/* Keep browsing controls above the fixed mobile navigation. */
+@media(min-width:1001px){.discover-v4{max-width:838px}.photo-aside .snapshot-avatars{gap:6px;flex-wrap:nowrap}.photo-aside .snapshot-avatars .avatar{width:42px;height:42px}}
+@media(max-width:720px){.photo-card{height:clamp(315px,calc(100dvh - 345px),580px)}.questionnaire .question-footer{position:sticky;bottom:66px;z-index:2;background:var(--panel);padding-bottom:10px}}
