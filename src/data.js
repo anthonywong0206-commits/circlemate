@@ -7,6 +7,8 @@ export const zodiac=['白羊座','金牛座','雙子座','巨蟹座','獅子座'
 export const mbti=['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP']
 export const adminId='demo-admin'
 export const memberId='demo-member'
+export const initialRoomId='demo-room'
+export const initialInvite='CIRCLEMATE'
 const demoRoom={id:'demo-room',name:'社工同學會',description:'認識同學、交流經驗，一起成長。',role:'admin',code:'CIRCLEMATE'}
 const members=[
  {id:'demo-1',name:'陳芷晴',age:24,zodiac:'天秤座',mbti:'ENFP',experience:'社區服務及長者服務實習',bio:'喜歡接觸不同社群，關心社區議題，最近對長者服務與社區營造特別感興趣！期待認識不同路向的人，一齊交流學習～',interests:['社區服務','行山','咖啡','攝影','閱讀'],avatar_url:'/avatars/1.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第一組'}},
@@ -17,17 +19,27 @@ const members=[
  {id:'demo-6',name:'林俊傑',age:28,zodiac:'山羊座',mbti:'ISTJ',experience:'非牟利機構行政及社會服務',bio:'工作以外會行山同煮飯。希望同唔同背景嘅同學互相學習。',interests:['行山','社會政策','咖啡'],avatar_url:'/avatars/6.jpg',values:{'field-1':'社會工作（榮譽）學士','field-2':'第三組'}},
 ]
 const seed={rooms:[demoRoom],fields:{'demo-room':[{id:'field-1',label:'修讀領域',options:['社會工作（榮譽）學士','心理學','其他'],position:0},{id:'field-2',label:'組別',options:['第一組','第二組','第三組'],position:1}]},profiles:{'demo-room':members},favorites:{},submissions:{'demo-room':[]},members:{'demo-room':[{user_id:adminId,role:'admin'},{user_id:memberId,role:'member'}]}}
-const read=()=>{try{return JSON.parse(localStorage.getItem('circlemate-demo-v3'))||structuredClone(seed)}catch{return structuredClone(seed)}}
-const write=s=>{localStorage.setItem('circlemate-demo-v3',JSON.stringify(s))}
+const read=()=>{try{return JSON.parse(localStorage.getItem('circlemate-demo-v4'))||structuredClone(seed)}catch{return structuredClone(seed)}}
+const write=s=>{localStorage.setItem('circlemate-demo-v4',JSON.stringify(s))}
 const check=({data,error})=>{if(error)throw Error(error.message);return data}
 function demoRole(s,r,u){return s.members[r]?.find(m=>m.user_id===u)?.role}
 function requireAdmin(s,r,u){if(demoRole(s,r,u)!=='admin')throw Error('只有管理員可以管理公開檔案。')}
 function requireMember(s,r,u){if(!demoRole(s,r,u))throw Error('你尚未加入此房間。')}
 const favKey=(r,u)=>r+':'+u
 function cleanPayload(p){return {name:p.name.trim(),age:p.age||null,zodiac:p.zodiac||'',mbti:p.mbti||'',experience:p.experience||'',bio:p.bio||'',interests:p.interests||[],values:p.values||{},avatar_path:p.avatar_path||null}}
-export async function getRooms(uid){
- if(demo){const s=read();return s.rooms.filter(r=>demoRole(s,r.id,uid)).map(r=>({...r,role:demoRole(s,r.id,uid)}))}
- const rows=check(await supabase.from('room_members').select('role,rooms(id,name,description)').eq('user_id',uid));return rows.map(x=>({...x.rooms,role:x.role}))
+export async function isPlatformAdmin(uid){
+ if(demo)return uid===adminId
+ return check(await supabase.rpc('is_platform_admin'))
+}
+export async function getManagedRooms(uid){
+ if(demo){if(uid!==adminId)throw Error('只有平台管理員可管理房間。');const s=read();return s.rooms.filter(r=>demoRole(s,r.id,uid)==='admin').map(r=>({id:r.id,name:r.name,description:r.description}))}
+ return check(await supabase.rpc('managed_rooms'))
+}
+export async function getRoom(roomId,uid){
+ if(demo){const s=read(),role=demoRole(s,roomId,uid),r=s.rooms.find(x=>x.id===roomId);return role&&r?{id:r.id,name:r.name,description:r.description,role}:null}
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId))return null
+ const row=check(await supabase.from('room_members').select('role,rooms(id,name,description)').eq('user_id',uid).eq('room_id',roomId).maybeSingle())
+ return row?.rooms?{...row.rooms,role:row.role}:null
 }
 export async function loadRoom(roomId,uid){
  if(demo){const s=read();requireMember(s,roomId,uid);const role=demoRole(s,roomId,uid);return {profiles:s.profiles[roomId]||[],fields:s.fields[roomId]||[],favorites:s.favorites[favKey(roomId,uid)]||[],members:role==='admin'?s.members[roomId]:s.members[roomId].filter(m=>m.user_id===uid),submissions:(s.submissions[roomId]||[]).filter(x=>role==='admin'||x.submitted_by===uid)}}
@@ -46,15 +58,15 @@ export async function loadRoom(roomId,uid){
  return {profiles:profiles.map(p=>({...p,avatar_url:urls[p.avatar_path],values:Object.fromEntries(values.filter(v=>v.profile_id===p.id).map(v=>[v.field_id,v.value]))})),fields,favorites,members:roomMembers,submissions:submissions.map(s=>({...s,payload:{...s.payload,avatar_url:urls[s.payload?.avatar_path]}}))}
 }
 export async function createRoom(name,description,uid){
- if(demo){const s=read(),id=crypto.randomUUID(),code=crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();s.rooms.push({id,name,description,code});s.members[id]=[{user_id:uid,role:'admin'}];s.profiles[id]=[];s.fields[id]=[];s.submissions[id]=[];write(s);return {room_id:id,code}}
+ if(demo){if(uid!==adminId)throw Error('只有平台管理員可以建立房間。');const s=read(),id=crypto.randomUUID(),code=crypto.randomUUID().replaceAll('-','').toUpperCase();s.rooms.push({id,name,description,code});s.members[id]=[{user_id:uid,role:'admin'}];s.profiles[id]=[];s.fields[id]=[];s.submissions[id]=[];write(s);return {room_id:id,code}}
  return check(await supabase.rpc('create_room',{n:name,d:description}))
 }
-export async function joinRoom(code,uid){
- if(demo){const s=read(),room=s.rooms.find(r=>r.code===code.trim().toUpperCase());if(!room)throw Error('邀請碼無效。示範房間邀請碼為 CIRCLEMATE。');if(!demoRole(s,room.id,uid))s.members[room.id].push({user_id:uid,role:'member'});write(s);return room.id}
- return check(await supabase.rpc('join_room',{c:code}))
+export async function joinRoomLink(roomId,code,uid){
+ if(demo){const s=read(),room=s.rooms.find(r=>r.id===roomId&&r.code===code.trim().toUpperCase());if(!room)throw Error('房間邀請連結無效或已失效。');if(!demoRole(s,room.id,uid))s.members[room.id].push({user_id:uid,role:'member'});write(s);return room.id}
+ return check(await supabase.rpc('join_room_link',{r:roomId,c:code}))
 }
 export async function getInvite(roomId,rotate=false,uid){
- if(demo){const s=read();requireAdmin(s,roomId,uid);const r=s.rooms.find(r=>r.id===roomId);if(rotate){r.code=crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();write(s)}return r.code}
+ if(demo){const s=read();requireAdmin(s,roomId,uid);const r=s.rooms.find(r=>r.id===roomId);if(rotate){r.code=crypto.randomUUID().replaceAll('-','').toUpperCase();write(s)}return r.code}
  return check(await supabase.rpc('invite_code',{r:roomId,rotate}))
 }
 export async function updateRoom(roomId,name,description,uid){

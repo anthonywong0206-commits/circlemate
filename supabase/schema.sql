@@ -1,8 +1,11 @@
--- CircleMate v2: admin-managed private directory. Run once in a NEW Supabase project.
+-- CircleMate v3: independent private rooms and platform-admin-only room creation. Run once in a NEW Supabase project.
 begin;
 create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to authenticated;
+-- Grant this role manually through the SQL editor to trusted platform administrators only.
+create table private.platform_admins(user_id uuid primary key references auth.users on delete cascade,created_at timestamptz not null default now());
+revoke all on private.platform_admins from public,anon,authenticated;
 create table public.rooms (
   id uuid primary key default gen_random_uuid(), name text not null check(char_length(btrim(name)) between 1 and 80),
   description text not null default '' check(char_length(description)<=400), created_at timestamptz not null default now()
@@ -64,30 +67,38 @@ create function private.is_member(r uuid) returns boolean language sql stable se
 select auth.uid() is not null and exists(select 1 from public.room_members m where m.room_id=r and m.user_id=auth.uid());$$;
 create function private.is_admin(r uuid) returns boolean language sql stable security definer set search_path='' as $$
 select auth.uid() is not null and exists(select 1 from public.room_members m where m.room_id=r and m.user_id=auth.uid() and m.role='admin');$$;
+create function private.is_platform_admin() returns boolean language sql stable security definer set search_path='' as $$
+select auth.uid() is not null and exists(select 1 from private.platform_admins a where a.user_id=auth.uid());$$;
 create function private.create_room(n text,d text default '') returns jsonb language plpgsql security definer set search_path='' as $$
 declare r uuid;c text;
 begin
-  if auth.uid() is null then raise exception 'Authentication required';end if;
+  if not private.is_platform_admin() then raise exception 'Platform administrator access required';end if;
   insert into public.rooms(name,description) values(btrim(n),coalesce(d,'')) returning id into r;
   insert into public.room_members(room_id,user_id,role) values(r,auth.uid(),'admin');
-  c:=upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  c:=upper(replace(gen_random_uuid()::text,'-',''));
   insert into private.room_invites(room_id,code) values(r,c);
   return jsonb_build_object('room_id',r,'code',c);
 end $$;
-create function private.join_room(c text) returns uuid language plpgsql security definer set search_path='' as $$
-declare r uuid;
+-- An invitation can only join its matching room, never another room.
+create function private.join_room_link(r uuid,c text) returns uuid language plpgsql security definer set search_path='' as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required';end if;
-  select i.room_id into r from private.room_invites i where i.code=upper(btrim(c));
-  if r is null then raise exception 'Invalid invitation code';end if;
+  if not exists(select 1 from private.room_invites i where i.room_id=r and i.code=upper(btrim(c))) then raise exception 'Invalid room invitation';end if;
   insert into public.room_members(room_id,user_id,role) values(r,auth.uid(),'member') on conflict do nothing;
   return r;
 end $$;
+-- Only platform administrators list the rooms for which they hold the room-admin role.
+create function private.managed_rooms() returns table(id uuid,name text,description text,created_at timestamptz) language sql stable security definer set search_path='' as $$
+select r.id,r.name,r.description,r.created_at from public.rooms r
+join public.room_members m on m.room_id=r.id
+where private.is_platform_admin() and m.user_id=auth.uid() and m.role='admin'
+order by r.created_at desc;
+$$;
 create function private.invite_code(r uuid,rotate boolean default false) returns text language plpgsql security definer set search_path='' as $$
 declare c text;
 begin
  if not private.is_admin(r) then raise exception 'Administrator access required';end if;
- if rotate then c:=upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));update private.room_invites set code=c,created_at=now() where room_id=r;end if;
+ if rotate then c:=upper(replace(gen_random_uuid()::text,'-',''));update private.room_invites set code=c,created_at=now() where room_id=r;end if;
  select code into c from private.room_invites where room_id=r;return c;
 end $$;
 create function private.leave_room(r uuid) returns void language plpgsql security definer set search_path='' as $$
@@ -197,7 +208,9 @@ begin
 end $$;
 -- Expose only invoker RPCs; privileged functions remain in a non-API schema.
 create function public.create_room(n text,d text default '') returns jsonb language sql security invoker set search_path='' as $$select private.create_room(n,d);$$;
-create function public.join_room(c text) returns uuid language sql security invoker set search_path='' as $$select private.join_room(c);$$;
+create function public.join_room_link(r uuid,c text) returns uuid language sql security invoker set search_path='' as $$select private.join_room_link(r,c);$$;
+create function public.is_platform_admin() returns boolean language sql security invoker set search_path='' as $$select private.is_platform_admin();$$;
+create function public.managed_rooms() returns table(id uuid,name text,description text,created_at timestamptz) language sql security invoker set search_path='' as $$select * from private.managed_rooms();$$;
 create function public.invite_code(r uuid,rotate boolean default false) returns text language sql security invoker set search_path='' as $$select private.invite_code(r,rotate);$$;
 create function public.leave_room(r uuid) returns void language sql security invoker set search_path='' as $$select private.leave_room(r);$$;
 create function public.save_person(r uuid,pid uuid,p jsonb) returns uuid language sql security invoker set search_path='' as $$select private.save_person(r,pid,p);$$;
@@ -205,9 +218,9 @@ create function public.submit_person(r uuid,p jsonb,consent boolean) returns uui
 create function public.approve_person(sid uuid,p jsonb) returns uuid language sql security invoker set search_path='' as $$select private.approve_person(sid,p);$$;
 create function public.reject_person(sid uuid,message text default '') returns void language sql security invoker set search_path='' as $$select private.reject_person(sid,message);$$;
 revoke execute on all functions in schema private from public,anon,authenticated;
-grant execute on function private.is_member(uuid),private.is_admin(uuid),private.create_room(text,text),private.join_room(text),private.invite_code(uuid,boolean),private.leave_room(uuid),private.save_person(uuid,uuid,jsonb),private.submit_person(uuid,jsonb,boolean),private.approve_person(uuid,jsonb),private.reject_person(uuid,text),private.avatar_readable(text),private.avatar_uploadable(text),private.avatar_removable(text) to authenticated;
-revoke execute on function public.create_room(text,text),public.join_room(text),public.invite_code(uuid,boolean),public.leave_room(uuid),public.save_person(uuid,uuid,jsonb),public.submit_person(uuid,jsonb,boolean),public.approve_person(uuid,jsonb),public.reject_person(uuid,text) from public,anon;
-grant execute on function public.create_room(text,text),public.join_room(text),public.invite_code(uuid,boolean),public.leave_room(uuid),public.save_person(uuid,uuid,jsonb),public.submit_person(uuid,jsonb,boolean),public.approve_person(uuid,jsonb),public.reject_person(uuid,text) to authenticated;
+grant execute on function private.is_member(uuid),private.is_admin(uuid),private.create_room(text,text),private.join_room_link(uuid,text),private.is_platform_admin(),private.managed_rooms(),private.invite_code(uuid,boolean),private.leave_room(uuid),private.save_person(uuid,uuid,jsonb),private.submit_person(uuid,jsonb,boolean),private.approve_person(uuid,jsonb),private.reject_person(uuid,text),private.avatar_readable(text),private.avatar_uploadable(text),private.avatar_removable(text) to authenticated;
+revoke execute on function public.create_room(text,text),public.join_room_link(uuid,text),public.is_platform_admin(),public.managed_rooms(),public.invite_code(uuid,boolean),public.leave_room(uuid),public.save_person(uuid,uuid,jsonb),public.submit_person(uuid,jsonb,boolean),public.approve_person(uuid,jsonb),public.reject_person(uuid,text) from public,anon;
+grant execute on function public.create_room(text,text),public.join_room_link(uuid,text),public.is_platform_admin(),public.managed_rooms(),public.invite_code(uuid,boolean),public.leave_room(uuid),public.save_person(uuid,uuid,jsonb),public.submit_person(uuid,jsonb,boolean),public.approve_person(uuid,jsonb),public.reject_person(uuid,text) to authenticated;
 alter table public.rooms enable row level security;
 alter table public.room_members enable row level security;
 alter table public.profiles enable row level security;
