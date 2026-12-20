@@ -178,7 +178,7 @@ function App(){
  const scopeKey=(user?.id||'')+':'+(roomId||'')
  const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey
  const demoRole=user?.id===api.adminId?'admin':'member'
- const platform=platformRecord?.uid===user?.id?platformRecord.allowed:null
+ const platform=platformRecord&&platformRecord.uid===user?.id?platformRecord.allowed:null
  const openRoute=fragment=>{window.location.hash=fragment;setRoute(readRoute())}
  const openPlatform=()=>openRoute('#/admin')
  const openRoom=id=>openRoute(roomFragment(id,null,true))
