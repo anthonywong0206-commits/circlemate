@@ -2,6 +2,12 @@
 
 同一班別、公司、義工團隊或活動參加者的私人成員名冊。由平台管理員建立各自獨立的私人房間及邀請連結，管理員統一建立及更新公開人物檔案，普通成員以逐題問卷協助提交新檔案，批准後才公開至探索、成員圖鑑及自動子群組。登入帳戶與人物檔案分離，人物不必註冊帳戶。
 
+## 正式網站（共享 Supabase 專案）
+
+圈友正式網站：https://circlemate.vercel.app；平台管理：https://circlemate.vercel.app/#/admin。
+
+目前正式環境已使用專屬命名空間，資料庫遷移已執行，請勿重複執行。日後如需在綜合 Supabase project 重新部署，請參閱本文末段「共享 Supabase 專案部署」，使用 `supabase/shared_project_schema.sql`，並設定 `VITE_SUPABASE_NAMESPACE=circlemate`。切勿將下方的獨立專案 schema.sql 執行於已使用中的共用資料庫。
+
 ## 1. 在電腦試用（無需資料庫）
 
 安裝 Node.js 20 或以上。解壓縮本專案後，在包含 package.json 的資料夾執行：
@@ -35,7 +41,7 @@ npm run dev
 8. 從平台房間管理複製專屬邀請網址，分享給其他成員（格式：`https://your-domain/#/room/ROOM_UUID?invite=SECRET`）。用另一個帳戶登入該房間的獨立網址、加入並提交一個新人物檔案。確認此時探索、圖鑑及子群組未顯示該人物。管理員到「檔案審批」修改資料並批准，然後確認網站顯示已公開的檔案，以及提交者只可查看自己的審批紀錄。
 9. 由平台管理員建立第二個房間，使用不同測試帳戶確認未獲邀請的房間及檔案均不可見，並確認普通帳戶直接開啟管理入口或呼叫建房 RPC 亦會被拒絕；測試私人頭像讀取權限；在 Supabase Dashboard 執行 Security Advisor 檢查，再正式推出。
 
-> v4 SQL 是一次性部署腳本，並非可重複執行的遷移。首次配置請用空白的新 project。若已部署 v3，備份後可在 SQL Editor 執行 `supabase/upgrade_v3_to_v4.sql`，保留既有房間和檔案，增加兩個選填欄目及更新原有 RPC。若已部署更早版本，須先完成對應遷移；切勿直接覆蓋已使用中的資料庫。正式使用前務必測試資料庫及 RLS；本交付沒有連接真實 Supabase 專案。
+> v4 SQL 是一次性部署腳本，並非可重複執行的遷移。首次配置請用空白的新 project。若已部署 v3，備份後可在 SQL Editor 執行 `supabase/upgrade_v3_to_v4.sql`，保留既有房間和檔案，增加兩個選填欄目及更新原有 RPC。若已部署更早版本，須先完成對應遷移；切勿直接覆蓋已使用中的資料庫。正式使用前務必測試資料庫及 RLS；本段只適用於獨立專案的新部署。
 
 ## 3. 上傳 GitHub
 
@@ -95,3 +101,17 @@ Vercel 負責前端網站，Supabase 負責身份認證、資料庫及檔案儲�
 - 私人照片使用簽署網址，已發出的網址在有效期內仍可使用；已拒絕或不再使用的提交資料及舊照片須有資料保留／管理員清理機制；MVP 暫未提供提交歷史永久清除介面。搭配 Supabase Auth 防濫用設定、驗證電郵、適當 Rate Limit 及房間邀請碼輪換。
 - 邀請碼並非持有人身份驗證，加入後即可瀏覽同房受允許資料；不應公開分發。如需更嚴格的同學／員工核實，建議增設管理員審批或網域限制。
 - 上線前請在測試專案驗證 RLS、跨房間隔離、頭像權限與實際電郵登入流程。
+
+
+## 共享 Supabase 專案部署（不覆蓋其他網站）
+
+若多個網站共用同一個 Supabase project，不可執行上述未加前綴的 schema.sql。先檢查是否已有 circlemate_ 開頭的資料表 / 函數、circlemate_private schema 或 circlemate-avatars bucket，然後使用 supabase/shared_project_schema.sql。Vercel 加入 VITE_SUPABASE_NAMESPACE=circlemate；原本的 VITE_SUPABASE_URL 及 VITE_SUPABASE_PUBLISHABLE_KEY 仍須設定。
+在 SQL Editor 為已註冊及驗證的管理員帳戶授權（請替換為指定電郵）：
+
+```sql
+insert into circlemate_private.platform_admins(user_id)
+select id from auth.users where lower(email) = lower('ADMIN_EMAIL') and email_confirmed_at is not null
+on conflict do nothing;
+```
+
+由於登入服務共用，其他網站的帳戶本身不代表已加入 CircleMate 的任何房間。請在 Supabase Authentication → URL Configuration 的 Redirect URLs **新增**圈友正式網址，而不是覆寫其他網站的 Site URL。邀請仍須匹配房間及有效代碼。
