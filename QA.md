@@ -1,0 +1,8 @@
+# Verification record
+
+- Vite production build passes.
+- Browser verification: cloud browser could not reach local preview server; used Playwright with Chromium on the local workspace at desktop 1440×960 and mobile 390×844.
+- Functional paths tested: next member, favorite, favorites filter, group filter, admin creates category, edit own profile, select category and check subgroup update, create room. No uncaught runtime errors; no horizontal overflow on mobile.
+- SQL smoke test executed against local PGlite with compatible mocked auth/storage schemas: room creation and invitation, non-member cannot read profile, invited member can read same-room profile, non-admin cannot add fields or access invite code, invalid custom value rejected, different room cannot read original room, removing options clears assignments. Actual Supabase Auth/Storage/API integration must be validated in a live test project.
+- Visual fidelity review: checked original image-generated concept and desktop/mobile screenshots. Confirmed cream background, navy typography, coral buttons, left sidebar, profile/photo split, right snapshot/common interests panels, directory cards, group rows, field manager and mobile bottom navigation. Fixed CJK bold rendering and mobile controls below fold. Intentional variations: added real experience/zodiac data and progress indicator; mobile full bio/experience is shown in detail modal; auto-generated groups show category icons and real member counts, not decorative photos; admin field controls use edit/delete for actual workflow; demonstration badge distinguishes local-only data.
+- Deployment has not been performed; no live GitHub repository, Vercel deployment or Supabase project has been created.
